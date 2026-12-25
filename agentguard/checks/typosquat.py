@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
 from agentguard.parsers import PackageRef
-
 
 DATA_DIR = Path(__file__).parent.parent / "data"
 
@@ -201,7 +199,8 @@ def _check_scope_confusion(pkg: PackageRef, popular: set[str]) -> Optional[Typos
             distance=0,
             attack_type="scope_confusion",
             confidence=0.7,
-            message=f"'{pkg.full_name}' adds a scope to popular package '{pkg_name}' - possible scope confusion",
+            message=f"'{pkg.full_name}' adds a scope to popular package '{pkg_name}' - "
+            "possible scope confusion",
         )
 
     # Check if the scope itself is a typosquat of known orgs

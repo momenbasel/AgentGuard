@@ -11,14 +11,12 @@ Sources:
 from __future__ import annotations
 
 import json
-import os
 import time
-import urllib.request
 import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
-
 
 FEED_CACHE_DIR = Path.home() / ".agentguard" / "feeds"
 FEED_CACHE_TTL = 3600  # 1 hour
@@ -67,7 +65,9 @@ class FeedChecker:
         self.cache_dir = cache_dir or FEED_CACHE_DIR
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
-    def check_package(self, name: str, ecosystem: str, version: Optional[str] = None) -> Optional[FeedEntry]:
+    def check_package(
+        self, name: str, ecosystem: str, version: Optional[str] = None
+    ) -> Optional[FeedEntry]:
         """Query OSV.dev for known vulnerabilities on a specific package.
 
         This catches:
@@ -129,7 +129,9 @@ class FeedChecker:
             malicious_keywords = ["malicious", "malware", "typosquat", "backdoor",
                                   "credential steal", "data exfiltration", "cryptominer",
                                   "reverse shell", "supply chain"]
-            has_malicious_keyword = any(kw in (summary + details).lower() for kw in malicious_keywords)
+            has_malicious_keyword = any(
+                kw in (summary + details).lower() for kw in malicious_keywords
+            )
 
             if is_malicious or is_critical or has_malicious_keyword:
                 entry = FeedEntry(
@@ -197,7 +199,7 @@ class FeedChecker:
         # In practice, integrating with the OSV.dev Malicious Packages repo
         # (https://github.com/ossf/malicious-packages) is more reliable.
         try:
-            url = "https://raw.githubusercontent.com/ossf/malicious-packages/main/osv/malicious"
+            _url = "https://raw.githubusercontent.com/ossf/malicious-packages/main/osv/malicious"
             # This is a directory listing - we'd need the GitHub API
             # For now, rely on per-package queries via check_package()
             pass

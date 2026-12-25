@@ -5,15 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
-from agentguard.config import Config
-from agentguard.parsers import parse_command, CommandAction, PackageRef
-from agentguard.checks.typosquat import TyposquatChecker
-from agentguard.checks.registry import RegistryChecker
 from agentguard.checks.blocklist import BlocklistChecker
-from agentguard.checks.repo import RepoChecker
-from agentguard.checks.patterns import PatternChecker
-from agentguard.checks.virustotal import VirusTotalChecker
 from agentguard.checks.feed import FeedChecker
+from agentguard.checks.patterns import PatternChecker
+from agentguard.checks.registry import RegistryChecker
+from agentguard.checks.repo import RepoChecker
+from agentguard.checks.typosquat import TyposquatChecker
+from agentguard.checks.virustotal import VirusTotalChecker
+from agentguard.config import Config
+from agentguard.parsers import parse_command
 
 
 @dataclass
@@ -76,9 +76,13 @@ def scan_command(command: str, config: Optional[Config] = None) -> ScanResult:
     result.actions_parsed = len(actions)
 
     # Initialize checkers
-    typosquat = TyposquatChecker(threshold=config.typosquat_threshold) if config.check_typosquat else None
+    typosquat = (
+        TyposquatChecker(threshold=config.typosquat_threshold) if config.check_typosquat else None
+    )
     registry = RegistryChecker(config) if config.check_registry else None
-    blocklist = BlocklistChecker(extra_blocked=config.blocklist_extra) if config.check_blocklist else None
+    blocklist = (
+        BlocklistChecker(extra_blocked=config.blocklist_extra) if config.check_blocklist else None
+    )
     repo = RepoChecker(config) if config.check_repo else None
     patterns = PatternChecker() if config.check_patterns else None
     vt = VirusTotalChecker(config) if getattr(config, "check_virustotal", False) else None
@@ -210,7 +214,10 @@ def scan_command(command: str, config: Optional[Config] = None) -> ScanResult:
                     ))
 
         # VirusTotal URL scan for downloads
-        if vt and vt.enabled and action.urls and action.action in ("download", "piped_exec", "clone"):
+        if (
+            vt and vt.enabled and action.urls
+            and action.action in ("download", "piped_exec", "clone")
+        ):
             for url in action.urls:
                 vt_url_result = vt.scan_url(url)
                 if vt_url_result.is_malicious:

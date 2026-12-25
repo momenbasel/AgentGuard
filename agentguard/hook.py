@@ -8,7 +8,6 @@ import sys
 from agentguard.config import Config
 from agentguard.scanner import scan_command
 
-
 SEVERITY_EXIT_CODES = {
     "CRITICAL": 2,
     "HIGH": 2,

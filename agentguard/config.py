@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
-
 
 DEFAULT_CONFIG_PATH = Path.home() / ".agentguard" / "config.json"
 

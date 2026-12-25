@@ -69,7 +69,8 @@ class BlocklistChecker:
                 return BlocklistResult(
                     is_blocked=True,
                     reason=pattern.get("reason", "Matches malicious pattern"),
-                    message=f"BLOCKED: '{pkg.full_name}' matches pattern - {pattern.get('reason', '')}",
+                    message=f"BLOCKED: '{pkg.full_name}' matches pattern - "
+                    f"{pattern.get('reason', '')}",
                 )
 
         return BlocklistResult(is_blocked=False)

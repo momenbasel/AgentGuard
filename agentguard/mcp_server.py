@@ -176,7 +176,9 @@ class AgentGuardMCPServer:
 
         result = scan_command(args["command"], config)
         return {
-            "verdict": "BLOCK" if result.has_blockers() else "WARN" if result.has_warnings() else "ALLOW",
+            "verdict": (
+                "BLOCK" if result.has_blockers() else "WARN" if result.has_warnings() else "ALLOW"
+            ),
             "max_severity": result.max_severity,
             "findings": [
                 {
@@ -191,9 +193,9 @@ class AgentGuardMCPServer:
         }
 
     def _tool_check_package(self, args: dict) -> dict:
-        from agentguard.parsers import PackageRef
-        from agentguard.checks.typosquat import TyposquatChecker
         from agentguard.checks.blocklist import BlocklistChecker
+        from agentguard.checks.typosquat import TyposquatChecker
+        from agentguard.parsers import PackageRef
 
         pkg = PackageRef(manager=args.get("manager", "npm"), name=args["name"])
 
@@ -210,8 +212,9 @@ class AgentGuardMCPServer:
         return {"safe": True, "message": f"'{args['name']}' passed blocklist and typosquat checks"}
 
     def _tool_config(self, args: dict) -> dict:
-        from agentguard.config import Config
         from dataclasses import asdict
+
+        from agentguard.config import Config
 
         config = Config.load()
         action = args["action"]

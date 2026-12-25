@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import json
 import os
-import urllib.request
-import urllib.error
-import hashlib
 import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from typing import Optional
 
 from agentguard.config import Config
-
 
 VT_API_BASE = "https://www.virustotal.com/api/v3"
 
@@ -196,11 +194,16 @@ class VirusTotalChecker:
         is_malicious = malicious > 3
         is_suspect = malicious > 0 or suspicious > 2
 
-        permalink = f"https://www.virustotal.com/gui/url/{identifier}" if "/" in str(identifier) else None
+        permalink = (
+            f"https://www.virustotal.com/gui/url/{identifier}" if "/" in str(identifier) else None
+        )
 
         message = ""
         if is_malicious:
-            message = f"MALICIOUS: {malicious}/{total} engines flagged this ({', '.join(detection_names[:3])})"
+            message = (
+                f"MALICIOUS: {malicious}/{total} engines flagged this "
+                f"({', '.join(detection_names[:3])})"
+            )
         elif is_suspect:
             message = f"Suspicious: {malicious + suspicious}/{total} detections"
         else:

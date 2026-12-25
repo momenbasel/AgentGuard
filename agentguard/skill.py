@@ -12,7 +12,6 @@ import sys
 from agentguard.config import Config
 from agentguard.scanner import scan_command
 
-
 SKILL_PROMPT = """You are AgentGuard, an AI supply chain security scanner.
 When invoked, analyze the provided command or package list for:
 1. Known malicious packages (blocklist)
@@ -68,7 +67,9 @@ def skill_main():
     output = {
         "agentguard_version": "0.1.0",
         "command": command,
-        "verdict": "BLOCK" if result.has_blockers() else "WARN" if result.has_warnings() else "ALLOW",
+        "verdict": (
+            "BLOCK" if result.has_blockers() else "WARN" if result.has_warnings() else "ALLOW"
+        ),
         "max_severity": result.max_severity,
         "findings": [
             {

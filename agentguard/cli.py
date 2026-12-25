@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from agentguard import __version__
-from agentguard.config import Config
+from agentguard.config import DEFAULT_CONFIG_PATH, Config
 from agentguard.hook import hook_main
 from agentguard.scanner import scan_command
 
@@ -16,7 +16,7 @@ from agentguard.scanner import scan_command
 def main():
     parser = argparse.ArgumentParser(
         prog="agentguard",
-        description="AI Agent Supply Chain Security - protect against malicious packages installed by AI agents",
+        description="Check package installation commands before an AI agent runs them.",
     )
     parser.add_argument("-V", "--version", action="version", version=f"agentguard {__version__}")
 
@@ -24,7 +24,15 @@ def main():
 
     # scan
     scan_parser = subparsers.add_parser("scan", help="Scan a shell command for risks")
-    scan_parser.add_argument("cmd", nargs="+", help="Command to scan")
+    scan_parser.add_argument("cmd", nargs="*", help="Command to scan")
+    scan_parser.add_argument(
+        "--stdin", action="store_true", help="Read one command from standard input"
+    )
+    scan_parser.add_argument(
+        "--summary-only",
+        action="store_true",
+        help="Hide the command, package names and finding details in text or JSON",
+    )
     scan_parser.add_argument("-v", "--verbose", action="store_true")
     scan_parser.add_argument("--json", action="store_true", dest="json_output", help="JSON output")
     scan_parser.add_argument("--strict", action="store_true", help="Use strict mode")
@@ -69,7 +77,18 @@ def main():
     args = parser.parse_args()
 
     if args.command == "scan":
-        _cmd_scan(args)
+        if args.stdin and args.cmd:
+            scan_parser.error("Use --stdin or command arguments, not both.")
+        if args.stdin:
+            try:
+                command = sys.stdin.read().rstrip("\r\n")
+            except (OSError, UnicodeError):
+                scan_parser.error("Cannot read the command from standard input.")
+        else:
+            command = " ".join(args.cmd)
+        if not command.strip():
+            scan_parser.error("Provide a command or pipe one through --stdin.")
+        _cmd_scan(args, command)
     elif args.command == "hook":
         hook_main(strict=args.strict)
     elif args.command == "install":
@@ -91,17 +110,40 @@ def main():
         sys.exit(1)
 
 
-def _cmd_scan(args):
+def _cmd_scan(args, command):
     """Scan a command string."""
-    command = " ".join(args.cmd)
-    config = Config.load()
-    config.verbose = args.verbose
+    try:
+        config = Config.load()
+    except json.JSONDecodeError as exc:
+        sys.exit(f"Invalid config JSON at line {exc.lineno}, column {exc.colno}.")
+    except (OSError, UnicodeError):
+        sys.exit("Cannot read the AgentGuard config. Check its permissions and encoding.")
+    config.verbose = args.verbose and not args.summary_only
     if args.strict:
         config.mode = "strict"
 
     result = scan_command(command, config)
 
-    if args.json_output:
+    summary = {
+        "total": len(result.findings),
+        "max_severity": result.max_severity,
+        "blocked": result.has_blockers(),
+        "packages_checked": result.packages_checked,
+    }
+    if args.summary_only:
+        if args.json_output:
+            print(json.dumps({"summary": summary}, indent=2))
+        else:
+            if result.has_blockers():
+                print("BLOCK: This command would be blocked.")
+            elif result.findings:
+                print("REVIEW: Findings require attention.")
+            else:
+                print("OK: No issues found")
+            print(f"Packages checked: {result.packages_checked}")
+            print(f"Findings: {len(result.findings)}")
+            print(f"Highest severity: {result.max_severity}")
+    elif args.json_output:
         output = {
             "command": result.command,
             "findings": [
@@ -114,12 +156,7 @@ def _cmd_scan(args):
                 }
                 for f in result.findings
             ],
-            "summary": {
-                "total": len(result.findings),
-                "max_severity": result.max_severity,
-                "blocked": result.has_blockers(),
-                "packages_checked": result.packages_checked,
-            },
+            "summary": summary,
         }
         print(json.dumps(output, indent=2))
     else:
@@ -246,7 +283,7 @@ def _cmd_config(args):
     elif args.config_command == "init":
         config = Config()
         config.save()
-        print(f"Config created at {Config.DEFAULT_CONFIG_PATH if hasattr(Config, 'DEFAULT_CONFIG_PATH') else '~/.agentguard/config.json'}")
+        print(f"Config created at {DEFAULT_CONFIG_PATH}")
 
     elif args.config_command == "allow":
         config = Config.load()

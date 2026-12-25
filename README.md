@@ -211,6 +211,15 @@ agentguard install --global
 agentguard uninstall
 ```
 
+To keep command text out of AgentGuard's process arguments, pipe a command through
+`--stdin`. Add `--summary-only` for terminal or JSON reports without commands, package
+names or finding details. Registry and feed checks still follow your configuration.
+A blocked result still exits with code 2.
+
+```bash
+agentguard scan --stdin --summary-only --json < command.txt
+```
+
 ## Configuration
 
 Config file: `~/.agentguard/config.json`
